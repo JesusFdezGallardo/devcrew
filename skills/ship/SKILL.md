@@ -26,7 +26,7 @@ From the target project root:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/ship-check.mjs" --json
 ```
 
-The checker reports:
+The checker now includes `devcrew:dependency-health` for Java projects (Maven/Gradle): it reads the dependency tree, reports outdated versions, and warns when a Gradle lockfile or version catalog is missing. It never installs or changes anything.
 
 | Code family | Meaning |
 |---|---|
@@ -35,8 +35,13 @@ The checker reports:
 | `claude-md-missing`, `production-section-missing` | **WARN** — run `devcrew:init-project` |
 | `changelog-missing`, `changelog-not-updated` | **WARN** — add an entry to the configured changelog |
 | `no-quality-scripts` | **WARN** — no test/lint/typecheck/build script exists |
+| `dependency-tree-failed` | **FAIL** — `mvn dependency:tree` / `gradle dependencies` could not be read |
+| `dependency-outdated` | **WARN** — a newer version is available for a dependency |
+| `gradle-lockfile-missing` | **WARN** — no `gradle.lockfile` or `libs.versions.toml` found |
+| `no-build-tool` | **WARN** — not a Maven/Gradle project; dependency check skipped |
+| `dependency-count`, `direct-dependencies` | **INFO** — inventory of detected dependencies |
 
-Use `--no-scripts` only when another step already ran those scripts (for example in CI). Use `--root <path>` when the target is not the current directory.
+Use `--no-scripts` only when another step already ran those scripts (for example in CI). Use `--no-deps` to skip the dependency check. Use `--root <path>` when the target is not the current directory.
 
 ## Step 3: Check MCP connections
 

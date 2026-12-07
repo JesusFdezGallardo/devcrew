@@ -46,6 +46,7 @@ Install once at user scope. Then, in each project:
 | Skill | `setup-observability` | Adds Sentry with privacy defaults to Spring Boot or React/Vite |
 | Skill | `ship` | Deterministic pre-push validation: secrets, docs, tests, build, MCP health |
 | Skill | `mcp-check` | Headless MCP connectivity check plus interactive Inspector guidance |
+| Skill | `dependency-health` | Audits Maven/Gradle dependencies: outdated versions, missing lockfiles/version catalogs, dependency-tree problems. Read-only. |
 | Hook | `guard-secrets` | PreToolUse guard: asks before reading a secret, denies staging or committing one |
 | MCP | `sentry` | Hosted Sentry server, OAuth — no token is stored in the repo |
 

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isSecretPath, isAllowed, loadAllowlist } from '../hooks/lib/secret-paths.mjs';
+import { checkDependencies } from './dependency-health.mjs';
 
 const QUALITY_SCRIPTS = ['test', 'lint', 'typecheck', 'build'];
 
@@ -129,10 +130,11 @@ function runNpmScript(name, root) {
   return { ok: r.status === 0, output: `${r.stdout || ''}${r.stderr || ''}`.trim() };
 }
 
-export function runShipCheck({ root = process.cwd(), json = false, skipScripts = false } = {}) {
+export function runShipCheck({ root = process.cwd(), json = false, skipScripts = false, skipDeps = false } = {}) {
   const safeRoot = path.resolve(root);
   const config = readConfig(safeRoot);
   const allow = loadAllowlist(safeRoot);
+  let reportBuildTool;
   const isRepo = spawnSync('git', ['-C', safeRoot, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).status === 0;
 
   const changedFiles = isRepo
@@ -163,19 +165,27 @@ export function runShipCheck({ root = process.cwd(), json = false, skipScripts =
   for (const name of toRun) results[name] = runNpmScript(name, safeRoot);
   findings.push(...checkQualityScripts({ scripts, results, skip: skipScripts }));
 
+  if (!skipDeps) {
+    const { findings: depFindings, buildTool } = checkDependencies(safeRoot);
+    findings.push(...depFindings);
+    reportBuildTool = buildTool;
+  }
+
   const report = summarize(findings, safeRoot);
+  if (reportBuildTool) report.buildTool = reportBuildTool;
   process.stdout.write(`${json ? JSON.stringify(report, null, 2) : formatText(report)}\n`);
   return report.ok ? 0 : 1;
 }
 
 function parseArgs(argv) {
-  const opts = { root: process.cwd(), json: false, skipScripts: false };
+  const opts = { root: process.cwd(), json: false, skipScripts: false, skipDeps: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--json') opts.json = true;
     else if (argv[i] === '--no-scripts') opts.skipScripts = true;
+    else if (argv[i] === '--no-deps') opts.skipDeps = true;
     else if (argv[i] === '--root' && argv[i + 1]) opts.root = argv[++i];
     else if (argv[i] === '--help') {
-      process.stdout.write('Usage: node ship-check.mjs [--root <path>] [--json] [--no-scripts]\n');
+      process.stdout.write('Usage: node ship-check.mjs [--root <path>] [--json] [--no-scripts] [--no-deps]\n');
       process.exit(0);
     }
   }
